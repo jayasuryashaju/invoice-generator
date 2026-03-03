@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Powerenough Performance — Invoice Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Animated background particles -->
+    <div class="bg-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-mark">
+                    <span class="material-icons-round">receipt_long</span>
+                </div>
+                <div>
+                    <h1>Powerenough Performance</h1>
+                    <p class="subtitle">Invoice Generator</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="invoice-meta-badge">
+                    <span class="material-icons-round">tag</span>
+                    <span>INV-<span id="headerInvoiceNum">{{ invoice_number }}</span></span>
+                </div>
+                <div class="invoice-meta-badge">
+                    <span class="material-icons-round">calendar_today</span>
+                    <span id="headerDate">{{ today_display }}</span>
+                </div>
+                <a href="/logout" class="invoice-meta-badge logout-badge" title="Logout">
+                    <span class="material-icons-round">logout</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Invoice Meta Section -->
+            <section class="card invoice-meta-card">
+                <div class="card-header">
+                    <span class="material-icons-round">info</span>
+                    <h2>Invoice Details</h2>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="invoice_number">Invoice Number</label>
+                        <input type="text" id="invoice_number" value="{{ invoice_number }}" placeholder="e.g. 18757">
+                    </div>
+                    <div class="form-group">
+                        <label for="invoice_date">Invoice Date</label>
+                        <input type="date" id="invoice_date" value="{{ today }}">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Customer Info -->
+            <section class="card customer-card">
+                <div class="card-header">
+                    <span class="material-icons-round">person</span>
+                    <h2>Bill To</h2>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customer_name">Full Name</label>
+                        <input type="text" id="customer_name" placeholder="Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="customer_gst">GST Number</label>
+                        <input type="text" id="customer_gst" placeholder="GST Number">
+                    </div>
+                </div>
+                <div class="form-group full-width">
+                    <label for="customer_address">Address</label>
+                    <textarea id="customer_address" rows="2" placeholder="Address"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customer_phone">Phone</label>
+                        <input type="text" id="customer_phone" placeholder="Phone Number">
+                    </div>
+                    <div class="form-group">
+                        <label for="customer_email">Email</label>
+                        <input type="email" id="customer_email" placeholder="Email">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Line Items -->
+            <section class="card items-card">
+                <div class="card-header">
+                    <span class="material-icons-round">inventory_2</span>
+                    <h2>Items</h2>
+                    <button type="button" class="btn-add-item" id="addItemBtn" title="Add Item">
+                        <span class="material-icons-round">add_circle</span>
+                        Add Item
+                    </button>
+                </div>
+                <div class="items-table-wrapper">
+                    <table class="items-table" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th class="col-desc">Description</th>
+                                <th class="col-qty">Qty</th>
+                                <th class="col-rate">Unit Price (₹)</th>
+                                <th class="col-discount">Discount (₹)</th>
+                                <th class="col-total">Price (₹)</th>
+                                <th class="col-action"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody">
+                            <tr class="item-row" data-row="1">
+                                <td class="col-num"><span class="row-number">1</span></td>
+                                <td class="col-desc"><input type="text" class="item-desc"
+                                        placeholder="Product description"></td>
+                                <td class="col-qty"><input type="number" class="item-qty" value="1" min="1"></td>
+                                <td class="col-rate"><input type="number" class="item-rate" value="0" min="0"
+                                        step="0.01"></td>
+                                <td class="col-discount"><input type="number" class="item-discount" value="0" min="0"
+                                        step="0.01"></td>
+                                <td class="col-total"><span class="item-total">0.00</span></td>
+                                <td class="col-action">
+                                    <button type="button" class="btn-remove-item" title="Remove">
+                                        <span class="material-icons-round">delete</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Totals & Shipping -->
+            <section class="card totals-card">
+                <div class="card-header">
+                    <span class="material-icons-round">calculate</span>
+                    <h2>Summary</h2>
+                </div>
+                <div class="totals-grid">
+                    <div class="total-row">
+                        <span class="total-label">Subtotal</span>
+                        <span class="total-value">₹ <span id="subtotal">0.00</span></span>
+                    </div>
+                    <div class="total-row shipping-row">
+                        <span class="total-label">Shipping</span>
+                        <div class="shipping-input-wrapper">
+                            <span class="currency-prefix">₹</span>
+                            <input type="number" id="shipping" value="0" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <div class="total-row grand-total-row">
+                        <span class="total-label">TOTAL</span>
+                        <span class="total-value grand-total-value">₹ <span id="grandTotal">0.00</span></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Button -->
+            <div class="action-bar">
+                <button type="button" class="btn-generate" id="generateBtn">
+                    <span class="material-icons-round">picture_as_pdf</span>
+                    Generate & Download PDF
+                </button>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <p>Powerenough Performance &bull; customercare@powerenough.in &bull; www.powerenough.in</p>
+        </footer>
+
+        <!-- Recent Invoices -->
+        {% if recent_invoices %}
+        <section class="card recent-card" style="margin-top: 20px;">
+            <div class="card-header">
+                <span class="material-icons-round">history</span>
+                <h2>Recent Invoices</h2>
+            </div>
+            <div class="items-table-wrapper">
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th class="col-total">Total (₹)</th>
+                            <th style="width:50px; text-align:center;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in recent_invoices %}
+                        <tr>
+                            <td>{{ inv.invoice_number }}</td>
+                            <td>{{ inv.invoice_date }}</td>
+                            <td>{{ inv.customer_name }}</td>
+                            <td class="col-total" style="text-align:right;">₹ {{ "{:,.2f}".format(inv.grand_total) }}
+                            </td>
+                            <td style="text-align:center;">
+                                <a href="/redownload/{{ inv.invoice_number }}" target="_blank" class="btn-remove-item"
+                                    title="Download again" style="color: var(--accent); text-decoration:none;">
+                                    <span class="material-icons-round">download</span>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <p>Opening invoice preview...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
+</html>

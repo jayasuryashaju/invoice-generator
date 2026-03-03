@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=794">
+    <title>Invoice {{ invoice_number }} — Powerenough Performance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+    <style>
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: #e8e8e8;
+            width: 794px;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 20px 0;
+            overflow-x: hidden;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #111827;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .toolbar-back {
+            position: absolute;
+            left: 24px;
+            background: #1f2937;
+            color: #9ca3af;
+            border: 1px solid #374151;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .toolbar-back:hover {
+            background: #374151;
+            color: #e5e7eb;
+            border-color: #4b5563;
+        }
+
+        .toolbar-status {
+            color: #9ca3af;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .toolbar-status.success {
+            color: #2ecc40;
+        }
+
+        .toolbar-btn {
+            background: #2ecc40;
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .toolbar-btn:hover {
+            background: #27ae35;
+            transform: translateY(-1px);
+        }
+
+        .toolbar-btn:disabled {
+            background: #374151;
+            color: #6b7280;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #374151;
+            border-top-color: #2ecc40;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Invoice page - A4 */
+        .invoice-page {
+            width: 794px;
+            min-height: 1123px;
+            background: #ffffff;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+            margin-top: 70px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* During PDF capture, hide toolbar and remove margin */
+        body.capturing {
+            padding: 0;
+            background: #fff;
+        }
+
+        body.capturing .toolbar {
+            display: none !important;
+        }
+
+        body.capturing .invoice-page {
+            margin-top: 0;
+            box-shadow: none;
+        }
+
+        /* GREEN HEADER */
+        .invoice-header {
+            background: #2ecc40;
+            padding: 24px 40px 22px;
+            position: relative;
+        }
+
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-logo img {
+            height: 75px;
+            width: auto;
+            display: block;
+        }
+
+        .header-right {
+            text-align: right;
+        }
+
+        .invoice-title {
+            font-size: 46px;
+            font-weight: 900;
+            color: #003d00;
+            letter-spacing: 3px;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .invoice-meta-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0;
+            margin-bottom: 2px;
+        }
+
+        .meta-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1a4d1a;
+            text-align: right;
+            padding-right: 12px;
+        }
+
+        .meta-value {
+            font-size: 12px;
+            color: #1a4d1a;
+            min-width: 100px;
+            text-align: left;
+        }
+
+        /* INFO SECTION */
+        .info-section {
+            padding: 22px 40px 18px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 3px solid #2ecc40;
+        }
+
+        .company-info {
+            flex: 1;
+        }
+
+        .company-name {
+            font-size: 17px;
+            font-weight: 800;
+            color: #111;
+            margin-bottom: 8px;
+        }
+
+        .company-address {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.7;
+        }
+
+        .billto-info {
+            flex: 1;
+        }
+
+        .billto-table {
+            margin-left: auto;
+            border-collapse: collapse;
+        }
+
+        .billto-table td {
+            font-size: 12px;
+            padding: 4px 0;
+            vertical-align: top;
+        }
+
+        .billto-label {
+            font-weight: 700;
+            text-align: left;
+            padding-right: 20px;
+            white-space: nowrap;
+            color: #333;
+            width: 80px;
+        }
+
+        .billto-value {
+            text-align: left;
+            color: #111;
+            padding-left: 6px;
+            max-width: 240px;
+            word-wrap: break-word;
+        }
+
+        /* ITEMS TABLE */
+        .items-section {
+            padding: 20px 40px 10px;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .items-table th {
+            background: #2ecc40;
+            color: #003d00;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 11px 10px;
+            text-align: left;
+            border-bottom: 3px solid #1fa832;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .items-table th.text-center {
+            text-align: center;
+        }
+
+        .items-table th.text-right {
+            text-align: right;
+        }
+
+        .items-table td {
+            padding: 11px 10px;
+            border-bottom: 1px solid #e5e5e5;
+            font-size: 12px;
+            vertical-align: top;
+            color: #222;
+        }
+
+        .items-table td.text-center {
+            text-align: center;
+        }
+
+        .items-table td.text-right {
+            text-align: right;
+        }
+
+        .items-table tr:last-child td {
+            border-bottom: 3px solid #2ecc40;
+        }
+
+        .items-table .empty-cell {
+            height: 32px;
+        }
+
+        /* TOTALS */
+        .totals-section {
+            padding: 8px 40px 20px;
+        }
+
+        .totals-table {
+            margin-left: auto;
+            border-collapse: collapse;
+        }
+
+        .totals-table td {
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .totals-table .t-label {
+            font-weight: 700;
+            text-align: right;
+            padding-right: 18px;
+            color: #333;
+        }
+
+        .totals-table .t-currency {
+            text-align: center;
+            width: 24px;
+            color: #333;
+        }
+
+        .totals-table .t-amount {
+            text-align: right;
+            min-width: 130px;
+            color: #111;
+        }
+
+        .totals-table .total-row td {
+            border-top: 3px solid #222;
+            font-weight: 900;
+            font-size: 15px;
+            padding-top: 12px;
+            color: #111;
+        }
+
+        /* FOOTER */
+        .invoice-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            padding: 30px 40px 25px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .footer-thanks {
+            font-size: 15px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .footer-contact {
+            font-size: 11px;
+            color: #888;
+            letter-spacing: 0.3px;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .toolbar {
+                display: none !important;
+            }
+
+            .invoice-page {
+                box-shadow: none;
+                margin-top: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Toolbar -->
+    <div class="toolbar" id="toolbar">
+        <a href="/" class="toolbar-back" id="backBtn">← Back</a>
+        <span class="toolbar-status" id="statusText">
+            <span class="spinner"></span> Preparing invoice...
+        </span>
+        <button class="toolbar-btn" id="downloadBtn" disabled>Download PDF</button>
+    </div>
+
+    <!-- Invoice page -->
+    <div class="invoice-page" id="invoicePage">
+        <!-- Green Header -->
+        <div class="invoice-header">
+            <div class="header-inner">
+                <div class="header-logo">
+                    <img src="/static/images/logo.png" alt="Powerenough Performance" id="logoImg">
+                </div>
+                <div class="header-right">
+                    <div class="invoice-title">INVOICE</div>
+                    <div class="invoice-meta-row">
+                        <span class="meta-label">Invoice #:</span>
+                        <span class="meta-value">{{ invoice_number }}</span>
+                    </div>
+                    <div class="invoice-meta-row">
+                        <span class="meta-label">Invoice date:</span>
+                        <span class="meta-value">{{ invoice_date }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Company & Bill-To -->
+        <div class="info-section">
+            <div class="company-info">
+                <div class="company-name">Powerenough Performance</div>
+                <div class="company-address">
+                    Arambil Thekkathil,<br>
+                    Anavadi P.O Sooranad<br>
+                    North Kollam, Kerala,
+                </div>
+            </div>
+            <div class="billto-info">
+                <table class="billto-table">
+                    <tr>
+                        <td class="billto-label">Bill to:</td>
+                        <td class="billto-value">{{ customer.name }}</td>
+                    </tr>
+                    {% if customer.address %}
+                    <tr>
+                        <td class="billto-label">Address:</td>
+                        <td class="billto-value">{{ customer.address }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if customer.gst_no %}
+                    <tr>
+                        <td class="billto-label">GST No:</td>
+                        <td class="billto-value">{{ customer.gst_no }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if customer.phone %}
+                    <tr>
+                        <td class="billto-label">Phone:</td>
+                        <td class="billto-value">{{ customer.phone }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if customer.email %}
+                    <tr>
+                        <td class="billto-label">Email:</td>
+                        <td class="billto-value">{{ customer.email }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="items-section">
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th style="width:55px;">Item #</th>
+                        <th>Description</th>
+                        <th class="text-center" style="width:55px;">Qty</th>
+                        <th class="text-right" style="width:130px;">Unit price</th>
+                        <th class="text-right" style="width:105px;">Discount</th>
+                        <th class="text-right" style="width:130px;">Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.description }}</td>
+                        <td class="text-center">{{ item.qty | int }}</td>
+                        <td class="text-right">₹ {{ "{:,.2f}".format(item.rate | float) }}</td>
+                        <td class="text-right">{% if item.discount and item.discount | float > 0 %}₹ {{
+                            "{:,.2f}".format(item.discount | float) }}{% endif %}</td>
+                        <td class="text-right">₹ {{ "{:,.2f}".format(item.total | float) }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% for i in range(empty_rows) %}
+                    <tr>
+                        <td class="empty-cell">&nbsp;</td>
+                        <td class="empty-cell">&nbsp;</td>
+                        <td class="empty-cell">&nbsp;</td>
+                        <td class="empty-cell">&nbsp;</td>
+                        <td class="empty-cell">&nbsp;</td>
+                        <td class="empty-cell">&nbsp;</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Totals -->
+        <div class="totals-section">
+            <table class="totals-table">
+                <tr>
+                    <td class="t-label">Invoice Subtotal</td>
+                    <td class="t-currency">₹</td>
+                    <td class="t-amount">{{ "{:,.2f}".format(subtotal) }}</td>
+                </tr>
+                <tr>
+                    <td class="t-label">Shipping</td>
+                    <td class="t-currency">₹</td>
+                    <td class="t-amount">{% if shipping > 0 %}{{ "{:,.2f}".format(shipping) }}{% else %}-{% endif %}
+                    </td>
+                </tr>
+                <tr class="total-row">
+                    <td class="t-label">TOTAL</td>
+                    <td class="t-currency">₹</td>
+                    <td class="t-amount">{{ "{:,.2f}".format(grand_total) }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="invoice-footer">
+            <div class="footer-thanks">Thanks for your business.</div>
+            <div class="footer-contact">customercare@powerenough.in | www.powerenough.in</div>
+        </div>
+    </div>
+
+    <script>
+        const invoiceNumber = '{{ invoice_number }}';
+        const pdfFilename = '{{ pdf_filename }}';
+        const downloadBtn = document.getElementById('downloadBtn');
+        const statusText = document.getElementById('statusText');
+        const logoImg = document.getElementById('logoImg');
+
+        function generatePDF() {
+            statusText.innerHTML = '<span class="spinner"></span> Generating PDF...';
+            downloadBtn.disabled = true;
+
+            // Switch to capture mode: hide toolbar, remove margins
+            document.body.classList.add('capturing');
+
+            // Give the browser a frame to apply the capture styles
+            requestAnimationFrame(() => {
+                const element = document.getElementById('invoicePage');
+                const opt = {
+                    margin: 0,
+                    filename: `${pdfFilename}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        logging: false,
+                        width: 794,
+                        height: 1123,
+                        windowWidth: 794,
+                        scrollX: 0,
+                        scrollY: 0,
+                        x: 0,
+                        y: 0,
+                    },
+                    jsPDF: {
+                        unit: 'px',
+                        format: [794, 1123],
+                        orientation: 'portrait',
+                        hotfixes: ['px_scaling']
+                    }
+                };
+
+                html2pdf().set(opt).from(element).save().then(() => {
+                    document.body.classList.remove('capturing');
+                    statusText.className = 'toolbar-status success';
+                    statusText.textContent = '✓ Invoice PDF downloaded successfully!';
+                    downloadBtn.disabled = false;
+                    downloadBtn.textContent = 'Download Again';
+                }).catch(err => {
+                    document.body.classList.remove('capturing');
+                    console.error('PDF error:', err);
+                    statusText.textContent = '✕ Error generating PDF. Try the button.';
+                    downloadBtn.disabled = false;
+                });
+            });
+        }
+
+        // Wait for logo to load, then auto-generate
+        function waitAndGenerate() {
+            if (logoImg.complete && logoImg.naturalHeight > 0) {
+                setTimeout(generatePDF, 500); // Small delay for full render
+            } else {
+                logoImg.onload = () => setTimeout(generatePDF, 500);
+                logoImg.onerror = () => setTimeout(generatePDF, 500); // Generate even without logo
+            }
+        }
+
+        // Auto-generate on load
+        window.addEventListener('load', waitAndGenerate);
+
+        // Manual download button
+        downloadBtn.addEventListener('click', generatePDF);
+    </script>
+</body>
+
+</html>
