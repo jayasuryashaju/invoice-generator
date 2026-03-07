@@ -229,6 +229,39 @@ body {
     color: var(--danger);
 }
 
+/* ---------- PWA Install Button ---------- */
+.install-badge {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition);
+    animation: install-pulse 2.5s ease-in-out infinite;
+}
+
+.install-badge:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 15px var(--accent-glow-strong);
+}
+
+.install-badge:hover .material-icons-round {
+    color: #fff;
+}
+
+@keyframes install-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 var(--accent-glow);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px transparent;
+    }
+}
+
 /* ---------- Cards ---------- */
 .card {
     background: var(--bg-card);

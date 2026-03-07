@@ -4,12 +4,18 @@ import sqlite3
 import hashlib
 from datetime import datetime
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'powerenough-invoice-secret-key-2026')
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'invoices.db')
+# Use persistent disk on Render, local path for development
+if os.environ.get('RENDER'):
+    DATA_DIR = '/opt/render/project/data'
+    os.makedirs(DATA_DIR, exist_ok=True)
+    DB_PATH = os.path.join(DATA_DIR, 'invoices.db')
+else:
+    DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'invoices.db')
 
 # ─── Admin credentials (change these!) ───
 ADMIN_USERNAME = 'ambadi'
@@ -242,6 +248,19 @@ def redownload(invoice_number):
         empty_rows=empty_rows,
         pdf_filename=filename,
     )
+
+
+# ─── PWA ──────────────────────────────────
+@app.route('/service-worker.js')
+def service_worker():
+    return send_from_directory(app.static_folder, 'service-worker.js',
+                               mimetype='application/javascript')
+
+
+@app.route('/manifest.json')
+def manifest():
+    return send_from_directory(app.static_folder, 'manifest.json',
+                               mimetype='application/manifest+json')
 
 
 # ─── Init ─────────────────────────────────
